@@ -4,7 +4,7 @@
     "slug": "pastry-frontend",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "pcc68f175dea24ab29e87ac59ef6cbed9",
     "platforms": ["ios", "android", "web"],
@@ -23,8 +23,7 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font",
-      "expo-secure-store"
+      "expo-font"
     ],
     "android": {
       "package": "app.pcc68f175dea24ab29e87ac59ef6cbed9"
