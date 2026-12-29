@@ -23,14 +23,7 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font",
-      [
-        "expo-secure-store",
-        {
-          "configureAndroidBackup": true,
-          "faceIDPermission": "Allow $(PRODUCT_NAME) to access your Face ID biometric data."
-        }
-      ]
+      "expo-font"
     ],
     "android": {
       "package": "app.pcc68f175dea24ab29e87ac59ef6cbed9"
