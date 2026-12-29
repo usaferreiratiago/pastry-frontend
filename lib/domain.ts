@@ -48,7 +48,7 @@ export interface Punch {
   id: string;
   userId?: string;
   locationId?: string;
-  eventType?: string;
+  eventType?: AttendanceEvent | string;
   recordedAt?: number;
   timestamp?: string;
 }

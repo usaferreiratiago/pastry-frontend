@@ -1,4 +1,11 @@
-export type ApiErrorKind = "network" | "unauthorized" | "forbidden" | "notFound" | "conflict" | "invalid" | "server";
+export type ApiErrorKind =
+  | "network"
+  | "unauthorized"
+  | "forbidden"
+  | "notFound"
+  | "conflict"
+  | "invalid"
+  | "server";
 
 export class ApiError extends Error {
   constructor(
@@ -48,15 +55,25 @@ export function createHttpClient(options: ClientOptions) {
   const doFetch = options.fetch ?? fetch;
   let refreshing: Promise<boolean> | null = null;
 
-  async function send(method: string, path: string, body: unknown, token: string | null): Promise<Response> {
+  async function send(
+    method: string,
+    path: string,
+    body: unknown,
+    token: string | null,
+  ): Promise<Response> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 15_000);
+    const timer = setTimeout(
+      () => controller.abort(),
+      options.timeoutMs ?? 15_000,
+    );
     try {
       return await doFetch(`${options.baseUrl}/api/v1${path}`, {
         method,
         headers: {
           Accept: "application/json",
-          ...(body === undefined ? null : { "Content-Type": "application/json" }),
+          ...(body === undefined
+            ? null
+            : { "Content-Type": "application/json" }),
           ...(token ? { Authorization: `Bearer ${token}` } : null),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -78,9 +95,15 @@ export function createHttpClient(options: ClientOptions) {
       json = null;
     }
     if (!response.ok) {
-      const raw = (json as { message?: string | string[] } | null)?.message;
-      const message = Array.isArray(raw) ? raw.join(", ") : raw;
-      throw new ApiError(kindForStatus(response.status), response.status, message || `HTTP ${response.status}`);
+      const raw = (json as { message?: unknown } | null)?.message;
+      const message = Array.isArray(raw)
+        ? raw.map((item) => String(item)).join(", ")
+        : typeof raw === "string"
+          ? raw
+          : `HTTP ${response.status}`;
+      const kind: ApiErrorKind = kindForStatus(response.status);
+      const errMessage = message || `HTTP ${response.status}`;
+      throw new ApiError(kind, response.status, errMessage);
     }
     return json as T;
   }
@@ -90,9 +113,17 @@ export function createHttpClient(options: ClientOptions) {
       const current = options.getTokens();
       if (!current) return false;
       try {
-        const response = await send("POST", "/auth/refresh", { refreshToken: current.refreshToken, tenantId: options.tenantId }, null);
+        const response = await send(
+          "POST",
+          "/auth/refresh",
+          { refreshToken: current.refreshToken, tenantId: options.tenantId },
+          null,
+        );
         const next = await read<Tokens>(response);
-        options.setTokens({ accessToken: next.accessToken, refreshToken: next.refreshToken });
+        options.setTokens({
+          accessToken: next.accessToken,
+          refreshToken: next.refreshToken,
+        });
         return true;
       } catch (error) {
         // Offline is not a reason to sign anyone out.
@@ -107,11 +138,24 @@ export function createHttpClient(options: ClientOptions) {
     return refreshing;
   }
 
-  async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  async function request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    auth = true,
+  ): Promise<T> {
     const token = auth ? (options.getTokens()?.accessToken ?? null) : null;
     const response = await send(method, path, body, token);
     if (response.status === 401 && auth) {
-      if (await refresh()) return read<T>(await send(method, path, body, options.getTokens()?.accessToken ?? null));
+      if (await refresh())
+        return read<T>(
+          await send(
+            method,
+            path,
+            body,
+            options.getTokens()?.accessToken ?? null,
+          ),
+        );
       throw new ApiError("unauthorized", 401);
     }
     return read<T>(response);
@@ -119,8 +163,11 @@ export function createHttpClient(options: ClientOptions) {
 
   return {
     get: <T>(path: string) => request<T>("GET", path),
-    post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
-    patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body ?? {}),
-    postPublic: <T>(path: string, body: unknown) => request<T>("POST", path, body, false),
+    post: <T>(path: string, body?: unknown) =>
+      request<T>("POST", path, body ?? {}),
+    patch: <T>(path: string, body?: unknown) =>
+      request<T>("PATCH", path, body ?? {}),
+    postPublic: <T>(path: string, body: unknown) =>
+      request<T>("POST", path, body, false),
   };
 }
