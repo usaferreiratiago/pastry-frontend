@@ -18,7 +18,6 @@
       "output": "single"
     },
     "plugins": [
-      "./plugins/lovable-android-min-sdk",
       "expo-router",
       "expo-asset",
       "expo-status-bar",
