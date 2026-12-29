@@ -1,6 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createElement, useEffect, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Platform, type ScrollViewProps, Settings } from "react-native";
+import {
+  createElement,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  AccessibilityInfo,
+  Platform,
+  type ScrollViewProps,
+  Settings,
+} from "react-native";
 import { usePanGesture } from "react-native-gesture-handler";
 import {
   cancelAnimation,
@@ -26,7 +36,9 @@ function setReduceMotion(value: boolean) {
   reduceMotion = value;
   for (const notify of listeners) notify();
 }
-AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+AccessibilityInfo.isReduceMotionEnabled()
+  .then(setReduceMotion)
+  .catch(() => {});
 AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
 function subscribe(notify: () => void) {
   listeners.add(notify);
@@ -39,7 +51,10 @@ const readReduceMotion = () => reduceMotion;
 /** Whether Reduce Motion is on, updated the moment the person changes it. */
 export function useReduceMotion(): boolean {
   const atLaunch = useReducedMotion();
-  return useSyncExternalStore(subscribe, readReduceMotion, readReduceMotion) ?? atLaunch;
+  return (
+    useSyncExternalStore(subscribe, readReduceMotion, readReduceMotion) ??
+    atLaunch
+  );
 }
 
 /**
@@ -50,9 +65,15 @@ export function useReduceMotion(): boolean {
  */
 export function ReduceMotionSync() {
   const atLaunch = useReducedMotion();
-  const live = useSyncExternalStore(subscribe, readReduceMotion, readReduceMotion);
+  const live = useSyncExternalStore(
+    subscribe,
+    readReduceMotion,
+    readReduceMotion,
+  );
   if (live === null || live === atLaunch) return null;
-  return createElement(ReducedMotionConfig, { mode: live ? ReduceMotion.Always : ReduceMotion.Never });
+  return createElement(ReducedMotionConfig, {
+    mode: live ? ReduceMotion.Always : ReduceMotion.Never,
+  });
 }
 
 /**
@@ -61,7 +82,9 @@ export function ReduceMotionSync() {
  */
 export const keyboardScrollProps: Pick<
   ScrollViewProps,
-  "keyboardDismissMode" | "keyboardShouldPersistTaps" | "automaticallyAdjustKeyboardInsets"
+  | "keyboardDismissMode"
+  | "keyboardShouldPersistTaps"
+  | "automaticallyAdjustKeyboardInsets"
 > = {
   keyboardDismissMode: Platform.OS === "ios" ? "interactive" : "on-drag",
   keyboardShouldPersistTaps: "handled",
@@ -75,7 +98,11 @@ export function project(velocity: number, deceleration = 0.998): number {
 }
 
 /** UIScrollView-style resistance for a drag `overshoot` points past an edge of a `dimension`-point track. */
-export function rubberband(overshoot: number, dimension: number, c = 0.55): number {
+export function rubberband(
+  overshoot: number,
+  dimension: number,
+  c = 0.55,
+): number {
   "worklet";
   const x = Math.abs(overshoot);
   return Math.sign(overshoot) * (1 - 1 / ((x * c) / dimension + 1)) * dimension;
@@ -83,8 +110,10 @@ export function rubberband(overshoot: number, dimension: number, c = 0.55): numb
 
 export function nearest(points: readonly number[], value: number): number {
   "worklet";
+  if (points.length === 0) return value;
   let best = points[0];
-  for (const p of points) if (Math.abs(p - value) < Math.abs(best - value)) best = p;
+  for (const p of points)
+    if (Math.abs(p - value) < Math.abs(best - value)) best = p;
   return best;
 }
 
@@ -104,7 +133,13 @@ export type SnapDragOptions = {
  * Grabbing mid-flight picks the thing up where it is; past the first or last point the drag
  * rubber-bands; a fast release lands with a slight overshoot, a slow one settles.
  */
-export function useSnapDrag({ points, axis = "y", size, duration = tempo.card, onSettle }: SnapDragOptions) {
+export function useSnapDrag({
+  points,
+  axis = "y",
+  size,
+  duration = tempo.card,
+  onSettle,
+}: SnapDragOptions) {
   const offset = useSharedValue(points[0]);
   const start = useSharedValue(points[0]);
   const min = Math.min(...points);
@@ -119,9 +154,14 @@ export function useSnapDrag({ points, axis = "y", size, duration = tempo.card, o
     },
     onUpdate: (e) => {
       "worklet";
-      const raw = start.value + (axis === "y" ? e.translationY : e.translationX);
+      const raw =
+        start.value + (axis === "y" ? e.translationY : e.translationX);
       offset.value =
-        raw < min ? min + rubberband(raw - min, size) : raw > max ? max + rubberband(raw - max, size) : raw;
+        raw < min
+          ? min + rubberband(raw - min, size)
+          : raw > max
+            ? max + rubberband(raw - max, size)
+            : raw;
     },
     onDeactivate: (e) => {
       "worklet";
@@ -129,7 +169,11 @@ export function useSnapDrag({ points, axis = "y", size, duration = tempo.card, o
       const target = nearest(points, offset.value + project(velocity));
       offset.value = withSpring(
         target,
-        { duration, dampingRatio: Math.abs(velocity) > 600 ? 0.8 : 1, velocity },
+        {
+          duration,
+          dampingRatio: Math.abs(velocity) > 600 ? 0.8 : 1,
+          velocity,
+        },
         (finished) => {
           if (finished && onSettle) scheduleOnRN(onSettle, target);
         },
@@ -140,19 +184,95 @@ export function useSnapDrag({ points, axis = "y", size, duration = tempo.card, o
 }
 
 const SEEN_KEY = "lovable.entrance.seen";
-// iOS reads NSUserDefaults synchronously at launch, so the first frame already knows; elsewhere storage answers later.
-const seenScreens = new Set<string>(Platform.OS === "ios" ? ((Settings.get(SEEN_KEY) as string[] | undefined) ?? []) : []);
-let seenLoaded = Platform.OS === "ios";
+
+type StorageLike = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+};
+
+function getWebStorage(): StorageLike | null {
+  try {
+    const candidate = (globalThis as { localStorage?: StorageLike })
+      .localStorage;
+    if (
+      !candidate ||
+      typeof candidate.getItem !== "function" ||
+      typeof candidate.setItem !== "function"
+    ) {
+      return null;
+    }
+    return candidate;
+  } catch {
+    return null;
+  }
+}
+
+function parseSeenPayload(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function readWebSeenScreens(): string[] {
+  const storage = getWebStorage();
+  if (!storage) return [];
+  try {
+    return parseSeenPayload(storage.getItem(SEEN_KEY));
+  } catch {
+    return [];
+  }
+}
+
+function writeWebSeenScreens(keys: string[]): void {
+  const storage = getWebStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(SEEN_KEY, JSON.stringify(keys));
+  } catch {
+    // Ignore storage quota or privacy-mode errors on web.
+  }
+}
+
+// iOS reads NSUserDefaults and web reads localStorage synchronously; Android resolves AsyncStorage.
+const seenScreens = new Set<string>(
+  Platform.OS === "ios"
+    ? ((Settings.get(SEEN_KEY) as string[] | undefined) ?? [])
+    : Platform.OS === "web"
+      ? readWebSeenScreens()
+      : [],
+);
+let seenLoaded = Platform.OS === "ios" || Platform.OS === "web";
 const seenListeners = new Set<() => void>();
+
+function notifySeenLoaded() {
+  seenLoaded = true;
+  for (const listener of seenListeners) listener();
+}
+
 if (!seenLoaded) {
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    notifySeenLoaded();
+  };
+
+  const fallbackTimer = setTimeout(finish, 300);
+
   AsyncStorage.getItem(SEEN_KEY)
     .then((raw) => {
-      for (const key of raw ? (JSON.parse(raw) as string[]) : []) seenScreens.add(key);
+      for (const key of parseSeenPayload(raw)) seenScreens.add(key);
     })
     .catch(() => {})
     .finally(() => {
-      seenLoaded = true;
-      seenListeners.forEach((l) => l());
+      clearTimeout(fallbackTimer);
+      finish();
     });
 }
 
@@ -168,7 +288,11 @@ function onSeenLoaded(listener: () => void) {
  * so on Android and web a screen's first mount already knows whether to rise.
  */
 export function useEntranceReady(): boolean {
-  return useSyncExternalStore(onSeenLoaded, () => seenLoaded, () => seenLoaded);
+  return useSyncExternalStore(
+    onSeenLoaded,
+    () => seenLoaded,
+    () => seenLoaded,
+  );
 }
 
 function markSeen(screen: string) {
@@ -176,6 +300,7 @@ function markSeen(screen: string) {
   seenScreens.add(screen);
   const all = [...seenScreens];
   if (Platform.OS === "ios") Settings.set({ [SEEN_KEY]: all });
+  else if (Platform.OS === "web") writeWebSeenScreens(all);
   else AsyncStorage.setItem(SEEN_KEY, JSON.stringify(all)).catch(() => {});
 }
 
@@ -191,7 +316,14 @@ function rise(delay: number): EntryExitAnimationFunction {
       animations: {
         // Opaque within the first sixth of the rise, so the motion reads as a rise and not a fade.
         opacity: withDelay(delay, withTiming(1, { duration: 120 })),
-        transform: [{ translateY: withDelay(delay, withSpring(0, { dampingRatio: 1, duration: tempo.screen })) }],
+        transform: [
+          {
+            translateY: withDelay(
+              delay,
+              withSpring(0, { dampingRatio: 1, duration: tempo.screen }),
+            ),
+          },
+        ],
       },
     };
   };
@@ -201,11 +333,16 @@ function rise(delay: number): EntryExitAnimationFunction {
  * `entering={enter(i)}` for a screen's blocks in reading order: a rise on its first visit per install, nothing after,
  * under Reduce Motion, or before storage has answered.
  */
-export function useEntrance(screen: string): (index?: number) => EntryExitAnimationFunction | undefined {
+export function useEntrance(
+  screen: string,
+): (index?: number) => EntryExitAnimationFunction | undefined {
   const reduceMotion = useReduceMotion();
   const [first] = useState(() => seenLoaded && !seenScreens.has(screen));
   useEffect(() => {
     if (seenLoaded) markSeen(screen);
   }, [screen]);
-  return (index = 0) => (first && !reduceMotion ? rise(Math.min(index, STAGGERED) * STAGGER) : undefined);
+  return (index = 0) =>
+    first && !reduceMotion
+      ? rise(Math.min(index, STAGGERED) * STAGGER)
+      : undefined;
 }
