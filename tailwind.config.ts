@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-import { radius } from "./lib/radius";
+import { radius } from "./src/lib/radius";
 
 const { hairlineWidth } = require("nativewind/theme");
 
