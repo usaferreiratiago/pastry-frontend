@@ -1,31 +1,44 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import "../global.css";
-import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold, useFonts } from "@expo-google-fonts/barlow-condensed";
+import {
+  BarlowCondensed_600SemiBold,
+  BarlowCondensed_700Bold,
+  useFonts,
+} from "@expo-google-fonts/barlow-condensed";
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
 import { useEffect, useLayoutEffect } from "react";
 import { Platform } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import "../global.css";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
-import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
+import {
+  isEmbeddedWeb,
+  LovablePreviewSafeArea,
+} from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
-import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { useI18n } from "../lib/i18n";
-import { hydrateStore } from "../lib/store";
-import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { useI18n } from "../lib/i18n";
+import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { hydrateStore } from "../lib/store";
+import {
+  navigationThemes,
+  useAppColorScheme,
+  useThemeColors,
+} from "../lib/theme";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
-  documentElement: { classList: { toggle(token: string, force?: boolean): void } };
+  documentElement: {
+    classList: { toggle(token: string, force?: boolean): void };
+  };
 };
 
 const userInterfaceStyle = Constants.expoConfig?.userInterfaceStyle ?? "light";
@@ -34,7 +47,11 @@ const userInterfaceStyle = Constants.expoConfig?.userInterfaceStyle ?? "light";
 // Resolved from existing routes: an anchor naming a missing route throws on launch.
 const homeRoutes =
   __DEV__ && isEmbeddedWeb
-    ? require.context("./", true, /^\.\/(?:(?:\([^/]+\)\/)?index|\([^/]+\)\/_layout)\.[jt]sx?$/)
+    ? require.context(
+        "./",
+        true,
+        /^\.\/(?:(?:\([^/]+\)\/)?index|\([^/]+\)\/_layout)\.[jt]sx?$/,
+      )
     : null;
 
 /** Returns the route name of the app's home screen, or undefined when there is no single one. */
@@ -48,7 +65,9 @@ function findHomeRoute(routeFiles: string[]): string | undefined {
   const group = groups[0];
   // Expo Router splits an array group such as "(home,search)" into routes named per member.
   if (group?.includes(",")) return undefined;
-  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`)) ? group : `${group}/index`;
+  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`))
+    ? group
+    : `${group}/index`;
 }
 
 export const unstable_settings = {
@@ -60,7 +79,10 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
-  const [fontsLoaded, fontError] = useFonts({ BarlowCondensed_600SemiBold, BarlowCondensed_700Bold });
+  const [fontsLoaded, fontError] = useFonts({
+    BarlowCondensed_600SemiBold,
+    BarlowCondensed_700Bold,
+  });
   const colors = useThemeColors();
   const { t } = useI18n();
 
@@ -71,7 +93,9 @@ export default function RootLayout() {
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
     if (Platform.OS !== "web") return;
-    colorScheme.set(userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle);
+    colorScheme.set(
+      userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle,
+    );
   }, []);
 
   useLayoutEffect(() => {
@@ -87,7 +111,10 @@ export default function RootLayout() {
   const withHeader = {
     headerShown: true,
     headerShadowVisible: false,
-    headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
+    headerStyle:
+      Platform.OS === "web"
+        ? { backgroundColor: colors.background }
+        : undefined,
     contentStyle: { backgroundColor: colors.background },
   };
 
@@ -104,12 +131,42 @@ export default function RootLayout() {
                 <OSBridge />
                 <StatusBar style="auto" />
                 <ExpandHost>
-                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, ...platformStackOptions }}>
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: colors.background },
+                      ...platformStackOptions,
+                    }}
+                  >
                     <Stack.Screen name="(tabs)" />
-                    <Stack.Screen name="order/new" options={{ ...withHeader, presentation: "modal", title: t("order.newTitle") }} />
-                    <Stack.Screen name="order/[id]" options={{ ...withHeader, presentation: "modal", title: "" }} />
-                    <Stack.Screen name="menu-item" options={{ ...withHeader, presentation: "modal", title: t("menu.title") }} />
-                    <Stack.Screen name="settings" options={{ ...withHeader, title: t("settings.title") }} />
+                    <Stack.Screen
+                      name="order/new"
+                      options={{
+                        ...withHeader,
+                        presentation: "modal",
+                        title: t("order.newTitle"),
+                      }}
+                    />
+                    <Stack.Screen
+                      name="order/[id]"
+                      options={{
+                        ...withHeader,
+                        presentation: "modal",
+                        title: "",
+                      }}
+                    />
+                    <Stack.Screen
+                      name="menu-item"
+                      options={{
+                        ...withHeader,
+                        presentation: "modal",
+                        title: t("menu.title"),
+                      }}
+                    />
+                    <Stack.Screen
+                      name="settings"
+                      options={{ ...withHeader, title: t("settings.title") }}
+                    />
                   </Stack>
                 </ExpandHost>
                 <ToastHost />
