@@ -6,6 +6,7 @@ import {
   formatMoney,
   translate,
   translatePlural,
+  type Currency,
   type Locale,
   type PluralKey,
   type Vars,
@@ -20,13 +21,15 @@ export function useI18n() {
   const { locale, currency } = useStore();
   return useMemo(() => {
     const activeLocale = locale as Locale;
+    const activeCurrency = currency as Currency;
     return {
       locale: activeLocale,
-      currency,
+      currency: activeCurrency,
       t: (key: MessageKey, vars?: Vars) => translate(activeLocale, key, vars),
       tn: (key: PluralKey, count: number) =>
         translatePlural(activeLocale, key, count),
-      money: (cents: number) => formatMoney(cents, activeLocale, currency),
+      money: (cents: number) =>
+        formatMoney(cents, activeLocale, activeCurrency),
       date: (value: Date | number, options: Intl.DateTimeFormatOptions) =>
         formatDate(new Date(value), activeLocale, options),
     };

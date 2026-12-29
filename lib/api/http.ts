@@ -96,13 +96,13 @@ export function createHttpClient(options: ClientOptions) {
     }
     if (!response.ok) {
       const raw = (json as { message?: unknown } | null)?.message;
-      const message = Array.isArray(raw)
+      const joined = Array.isArray(raw)
         ? raw.map((item) => String(item)).join(", ")
         : typeof raw === "string"
           ? raw
-          : `HTTP ${response.status}`;
-      const kind: ApiErrorKind = kindForStatus(response.status);
-      const errMessage = message || `HTTP ${response.status}`;
+          : "";
+      const errMessage: string = joined || `HTTP ${response.status}`;
+      const kind = kindForStatus(response.status) as ApiErrorKind;
       throw new ApiError(kind, response.status, errMessage);
     }
     return json as T;
