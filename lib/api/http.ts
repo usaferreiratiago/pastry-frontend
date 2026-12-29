@@ -11,7 +11,7 @@ export class ApiError extends Error {
   constructor(
     public readonly kind: ApiErrorKind,
     public readonly status = 0,
-    message = kind,
+    message: string = kind,
   ) {
     super(message);
     this.name = "ApiError";
