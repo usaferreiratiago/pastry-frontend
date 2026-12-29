@@ -7,7 +7,11 @@
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "pcc68f175dea24ab29e87ac59ef6cbed9",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -23,7 +27,8 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-splash-screen"
     ],
     "android": {
       "package": "app.pcc68f175dea24ab29e87ac59ef6cbed9"
