@@ -41,3 +41,12 @@ example
 # generated native folders
 /ios
 /android
+node_modules/
+.expo/
+dist/
+web-build/
+/ios/
+/android/
+*.log
+.DS_Store
+.env*.local
