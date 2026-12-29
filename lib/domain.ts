@@ -1,19 +1,41 @@
+export type Decimal = number | string;
 export type Category = string;
 export type ImageKey = string;
 export type PaymentMethod = string;
 export type PriceChangeStatus = string;
 export type PurchaseOrderStatus = string;
-
-export interface DaySales {
-  day: string;
-  totalCents: number;
-}
+export type OrderStatus =
+  | "new"
+  | "frying"
+  | "ready"
+  | "completed"
+  | "cancelled"
+  | "void"
+  | string;
 
 export interface SaleLine {
+  id?: string;
+  productId: string;
+  name?: string;
+  qty: number;
+  quantity?: number;
+  unitCents: number;
+  unitPriceCents?: number;
+}
+
+export interface Order {
   id: string;
-  name: string;
-  quantity: number;
-  unitPriceCents: number;
+  status: OrderStatus;
+  createdAt: number;
+  lines?: SaleLine[];
+  totalCents?: number;
+}
+
+export interface DaySales {
+  day?: string;
+  dayStart: number;
+  orders: number;
+  totalCents: number;
 }
 
 export interface AttendanceEvent {
@@ -24,27 +46,54 @@ export interface AttendanceEvent {
 
 export interface Punch {
   id: string;
-  timestamp: string;
+  userId?: string;
+  locationId?: string;
+  eventType?: string;
+  recordedAt?: number;
+  timestamp?: string;
 }
 
-export function toCents(amount: number): number {
-  return Math.round(amount * 100);
+export function toCents(amount: Decimal | undefined): number {
+  if (amount === undefined) return 0;
+  const numeric = typeof amount === "string" ? Number(amount) : amount;
+  return Number.isFinite(numeric) ? Math.round(numeric * 100) : 0;
 }
 
 export function fromCents(cents: number): number {
   return cents / 100;
 }
 
-export function startOfDay(date: Date = new Date()): Date {
-  const next = new Date(date);
+export function startOfDay(value: Date | number = new Date()): number {
+  const next = new Date(value);
   next.setHours(0, 0, 0, 0);
-  return next;
+  return next.getTime();
 }
 
-export function orderTotal(lines: ReadonlyArray<SaleLine>): number {
-  return lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
+export function orderTotal(
+  orderOrLines: Order | ReadonlyArray<SaleLine>,
+): number {
+  if (Array.isArray(orderOrLines)) {
+    return orderOrLines.reduce(
+      (sum, line) =>
+        sum +
+        (line.qty ?? line.quantity ?? 0) *
+          (line.unitCents ?? line.unitPriceCents ?? 0),
+      0,
+    );
+  }
+  const order = orderOrLines as Order;
+  if (typeof order.totalCents === "number") return order.totalCents;
+  return (order.lines ?? []).reduce(
+    (sum, line) =>
+      sum +
+      (line.qty ?? line.quantity ?? 0) *
+        (line.unitCents ?? line.unitPriceCents ?? 0),
+    0,
+  );
 }
 
-export function countsAsSale(status: string): boolean {
+export function countsAsSale(orderOrStatus: Order | string): boolean {
+  const status =
+    typeof orderOrStatus === "string" ? orderOrStatus : orderOrStatus.status;
   return status !== "cancelled" && status !== "void";
 }
